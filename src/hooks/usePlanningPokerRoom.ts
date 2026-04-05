@@ -9,6 +9,7 @@ import type {
   PlanningPokerEvent,
   PlanningPokerEventPayloadMap,
   PlanningPokerEventType,
+  VoteScale,
   VoteValue,
 } from "@/types/planning-poker";
 
@@ -26,6 +27,7 @@ type VotesState = Record<string, VoteValue>;
 type RoomState = {
   members: Member[];
   votes: VotesState;
+  voteScale: VoteScale;
   revealed: boolean;
   story: string;
   events: PlanningPokerEvent[];
@@ -36,6 +38,7 @@ type RoomState = {
 const DEFAULT_STATE: RoomState = {
   members: [],
   votes: {},
+  voteScale: "fibonacci",
   revealed: false,
   story: "",
   events: [],
@@ -246,6 +249,19 @@ export function usePlanningPokerRoom(roomCode: string, memberName: string) {
           events: [event, ...current.events].slice(0, MAX_EVENTS),
         }));
       })
+      .on("broadcast", { event: "vote_scale_changed" }, ({ payload }) => {
+        const event = payload as PlanningPokerEvent<"vote_scale_changed">;
+
+        previousVotesRef.current = {};
+
+        setState((current) => ({
+          ...current,
+          voteScale: event.payload.scale,
+          votes: {},
+          revealed: false,
+          events: [event, ...current.events].slice(0, MAX_EVENTS),
+        }));
+      })
       .on("broadcast", { event: "reveal_requested" }, ({ payload }) => {
         const event = payload as PlanningPokerEvent<"reveal_requested">;
 
@@ -416,6 +432,35 @@ export function usePlanningPokerRoom(roomCode: string, memberName: string) {
           type: "broadcast",
           event: revealEvent.type,
           payload: revealEvent,
+        });
+      },
+
+      async changeVoteScale(scale: VoteScale) {
+        const channel = channelRef.current;
+        if (!channel) {
+          return;
+        }
+
+        previousVotesRef.current = {};
+
+        const event = eventWithTimestamp("vote_scale_changed", {
+          memberId: member.id,
+          memberName: member.name,
+          scale,
+        });
+
+        setState((current) => ({
+          ...current,
+          voteScale: scale,
+          votes: {},
+          revealed: false,
+          events: [event, ...current.events].slice(0, MAX_EVENTS),
+        }));
+
+        await channel.send({
+          type: "broadcast",
+          event: event.type,
+          payload: event,
         });
       },
 

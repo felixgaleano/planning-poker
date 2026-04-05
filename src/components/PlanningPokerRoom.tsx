@@ -4,15 +4,33 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { usePlanningPokerRoom } from "@/hooks/usePlanningPokerRoom";
-import type { PlanningPokerEvent, VoteValue } from "@/types/planning-poker";
+import type { PlanningPokerEvent, VoteScale, VoteValue } from "@/types/planning-poker";
 
-const CARD_VALUES: VoteValue[] = ["0", "1/2", "1", "2", "3", "5", "8", "13", "21", "34", "55", "89", "?"];
+const VOTE_SCALES: Record<VoteScale, { label: string; values: VoteValue[] }> = {
+  fibonacci: {
+    label: "Fibonacci",
+    values: ["0", "1/2", "1", "2", "3", "5", "8", "13", "21", "34", "55", "89", "?", "coffee"],
+  },
+  modified_fibonacci: {
+    label: "Modified Fibonacci",
+    values: ["0", "1/2", "1", "2", "3", "5", "8", "13", "20", "40", "100", "?", "coffee"],
+  },
+  t_shirt_sizes: {
+    label: "T-Shirt Sizes",
+    values: ["XS", "S", "M", "L", "XL", "XXL", "?", "coffee"],
+  },
+  linear: {
+    label: "Linear",
+    values: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "?", "coffee"],
+  },
+};
 
 const EVENT_LABELS: Record<PlanningPokerEvent["type"], string> = {
   member_joined: "joined",
-  member_left: "member left",
+  member_left: "left",
   vote_submitted: "vote submitted",
   vote_changed: "vote changed",
+  vote_scale_changed: "changed the vote scale",
   reveal_requested: "reveal requested",
   round_revealed: "round revealed",
   round_reset: "round reset",
@@ -47,6 +65,14 @@ function formatTime(isoString: string) {
   }).format(new Date(isoString));
 }
 
+function formatVoteValue(vote: VoteValue) {
+  if (vote === "coffee") {
+    return "☕";
+  }
+
+  return vote;
+}
+
 export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
   const [draftName, setDraftName] = useState("");
   const [joinedName, setJoinedName] = useState("");
@@ -71,10 +97,12 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
     events,
     members,
     votes,
+    voteScale,
     story,
     revealed,
     me,
     changeStory,
+    changeVoteScale,
     submitVote,
     reveal,
     resetRound,
@@ -85,6 +113,7 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
   }, [story]);
 
   const voteCount = Object.keys(votes).length;
+  const cardValues = VOTE_SCALES[voteScale].values;
 
   async function handleCopyLink() {
     const shareUrl = window.location.href;
@@ -226,10 +255,10 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
                       {member.name}
                       {isMe ? " (you)" : ""}
                     </strong>
-                    <p>Joined {formatTime(member.onlineAt)}</p>
+                    {/* <p>Joined {formatTime(member.onlineAt)}</p> */}
                   </div>
                   <div className="vote-badge">
-                    {vote ? (revealed ? vote : "Voted") : "Waiting"}
+                    {vote ? (revealed ? formatVoteValue(vote) : "Voted") : "Waiting"}
                   </div>
                 </div>
               );
@@ -245,15 +274,30 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
             </div>
           </div>
 
+          <label className="field">
+            <span>Voting scale</span>
+            <select
+              className="scale-select"
+              value={voteScale}
+              onChange={(event) => void changeVoteScale(event.target.value as VoteScale)}
+            >
+              {Object.entries(VOTE_SCALES).map(([scale, config]) => (
+                <option key={scale} value={scale}>
+                  {config.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
           <div className="card-grid">
-            {CARD_VALUES.map((value) => (
+            {cardValues.map((value) => (
               <button
                 key={value}
                 type="button"
                 className={votes[me.id] === value ? "vote-card active" : "vote-card"}
                 onClick={() => void submitVote(value)}
               >
-                {value}
+                {formatVoteValue(value)}
               </button>
             ))}
           </div>
@@ -283,7 +327,7 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
               events.map((event, index) => (
                 <div key={`${event.type}-${event.sentAt}-${index}`} className="event-item">
                   <strong>
-                    {getEventActor(event)} {EVENT_LABELS[event.type]}
+                    [{getEventActor(event)}] {EVENT_LABELS[event.type]}
                   </strong>
                   <span>{formatTime(event.sentAt)}</span>
                 </div>
