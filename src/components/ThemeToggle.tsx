@@ -326,6 +326,19 @@ export function ThemeToggle() {
                 <p className="text-sm text-[var(--danger)]">{t("settings.reportBugError")}</p>
               ) : null}
             </div>
+
+            <div className="mt-3 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface-elevated)] p-4">
+              <p className="font-semibold">{t("settings.contact")}</p>
+              <p className="mt-2 text-sm text-[var(--muted)]">
+                {t("settings.contactDescription")}{" "}
+                <a
+                  href="mailto:felixlgq@gmail.com"
+                  className="font-semibold text-[var(--accent-strong)] transition hover:text-[var(--accent)]"
+                >
+                  felixlgq@gmail.com
+                </a>
+              </p>
+            </div>
           </div>
         </div>
       ) : null}

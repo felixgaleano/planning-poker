@@ -68,6 +68,8 @@ export type TranslationKey =
   | "settings.reportBugSubmitting"
   | "settings.reportBugSuccess"
   | "settings.reportBugError"
+  | "settings.contact"
+  | "settings.contactDescription"
   | "voteScale.fibonacci"
   | "voteScale.modified_fibonacci"
   | "voteScale.t_shirt_sizes"
@@ -149,6 +151,8 @@ export const translations: Record<SupportedLocale, Record<TranslationKey, string
     "settings.reportBugSubmitting": "Sending...",
     "settings.reportBugSuccess": "Thanks! Your bug report was sent.",
     "settings.reportBugError": "Could not send the bug report. Please try again.",
+    "settings.contact": "Contact",
+    "settings.contactDescription": "If you prefer, you can also reach out at",
     "voteScale.fibonacci": "Fibonacci",
     "voteScale.modified_fibonacci": "Modified Fibonacci",
     "voteScale.t_shirt_sizes": "T-Shirt Sizes",
@@ -229,6 +233,8 @@ export const translations: Record<SupportedLocale, Record<TranslationKey, string
     "settings.reportBugSubmitting": "Enviando...",
     "settings.reportBugSuccess": "Obrigado! Seu relato foi enviado.",
     "settings.reportBugError": "Não foi possível enviar o relato. Tente novamente.",
+    "settings.contact": "Contato",
+    "settings.contactDescription": "Se preferir, você também pode entrar em contato por",
     "voteScale.fibonacci": "Fibonacci",
     "voteScale.modified_fibonacci": "Fibonacci modificado",
     "voteScale.t_shirt_sizes": "Tamanhos de camiseta",
