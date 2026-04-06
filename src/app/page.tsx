@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { useI18n } from "@/components/I18nProvider";
 import { createRoomCode } from "@/lib/room";
 
 const panelClass =
@@ -17,6 +18,7 @@ const secondaryButtonClass =
 export default function HomePage() {
   const router = useRouter();
   const [roomInput, setRoomInput] = useState("");
+  const { t } = useI18n();
 
   function handleCreateRoom() {
     router.push(`/${createRoomCode()}`);
@@ -33,10 +35,9 @@ export default function HomePage() {
   return (
     <main className="mx-auto w-[min(1180px,calc(100%-2rem))] px-0 py-6 pb-16">
       <section className={panelClass}>
-        <h1 className="max-w-[10ch] text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.95] font-bold tracking-[0.08em]">PLANNING POKER</h1>
+        <h1 className="max-w-[10ch] text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.95] font-bold tracking-[0.08em]">{t("home.hero")}</h1>
         <p className="max-w-[58ch] text-[1.06rem] leading-7 text-[var(--muted)]">
-          Create a room, share the link, and run estimation rounds with synchronized
-          joins, votes, reveals, resets, and story changes.
+          {t("home.subtitle")}
         </p>
 
         <div className="grid max-w-[520px] gap-4">
@@ -45,12 +46,12 @@ export default function HomePage() {
             className={primaryButtonClass}
             onClick={handleCreateRoom}
           >
-            Create room
+            {t("home.createRoom")}
           </button>
 
           <div className="grid gap-2">
             <label className="grid gap-2">
-              <span className="text-sm text-[var(--muted)]">Join existing room</span>
+              <span className="text-sm text-[var(--muted)]">{t("home.joinExistingRoom")}</span>
               <input
                 className={inputClass}
                 maxLength={5}
@@ -64,7 +65,7 @@ export default function HomePage() {
               className={secondaryButtonClass}
               onClick={handleJoinRoom}
             >
-              Join room
+              {t("home.joinRoom")}
             </button>
           </div>
         </div>

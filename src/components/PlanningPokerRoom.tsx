@@ -3,38 +3,28 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { useI18n } from "@/components/I18nProvider";
 import { usePlanningPokerRoom } from "@/hooks/usePlanningPokerRoom";
+import type { TranslationKey } from "@/lib/i18n";
 import type { PlanningPokerEvent, VoteScale, VoteValue } from "@/types/planning-poker";
 
-const VOTE_SCALES: Record<VoteScale, { label: string; values: VoteValue[] }> = {
+const VOTE_SCALES: Record<VoteScale, { labelKey: TranslationKey; values: VoteValue[] }> = {
   fibonacci: {
-    label: "Fibonacci",
+    labelKey: "voteScale.fibonacci",
     values: ["0", "1/2", "1", "2", "3", "5", "8", "13", "21", "34", "55", "89", "?", "coffee"],
   },
   modified_fibonacci: {
-    label: "Modified Fibonacci",
+    labelKey: "voteScale.modified_fibonacci",
     values: ["0", "1/2", "1", "2", "3", "5", "8", "13", "20", "40", "100", "?", "coffee"],
   },
   t_shirt_sizes: {
-    label: "T-Shirt Sizes",
+    labelKey: "voteScale.t_shirt_sizes",
     values: ["XS", "S", "M", "L", "XL", "XXL", "?", "coffee"],
   },
   linear: {
-    label: "Linear",
+    labelKey: "voteScale.linear",
     values: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "?", "coffee"],
   },
-};
-
-const EVENT_LABELS: Record<PlanningPokerEvent["type"], string> = {
-  member_joined: "joined",
-  member_left: "left",
-  vote_submitted: "vote submitted",
-  vote_changed: "vote changed",
-  vote_scale_changed: "changed the vote scale",
-  reveal_requested: "reveal requested",
-  round_revealed: "round revealed",
-  round_reset: "round reset",
-  story_changed: "story changed",
 };
 
 function getEventActor(event: PlanningPokerEvent) {
@@ -50,20 +40,12 @@ function getEventActor(event: PlanningPokerEvent) {
     return event.payload.requestedByName;
   }
 
-  return "Someone";
+  return null;
 }
 
 type PlanningPokerRoomProps = {
   roomCode: string;
 };
-
-function formatTime(isoString: string) {
-  return new Intl.DateTimeFormat(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).format(new Date(isoString));
-}
 
 function formatVoteValue(vote: VoteValue) {
   if (vote === "coffee") {
@@ -102,6 +84,7 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
   const [roomUrl, setRoomUrl] = useState(() => `/${roomCode}`);
   const [votePanelHeight, setVotePanelHeight] = useState<number | null>(null);
   const votePanelRef = useRef<HTMLElement | null>(null);
+  const { locale, t } = useI18n();
 
   useEffect(() => {
     const storedName = window.localStorage.getItem("planning-poker:name");
@@ -196,28 +179,28 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
       <section className={`${panelClass} mb-6 grid gap-6 md:grid-cols-[1.2fr_1fr]`}>
         <div>
           <Link href="/" className="mb-4 inline-flex text-[var(--muted)] transition hover:text-[var(--muted-strong)]">
-            Home
+            {t("room.home")}
           </Link>
-          <p className={eyebrowClass}>Realtime planning poker</p>
+          <p className={eyebrowClass}>{t("room.eyebrow")}</p>
           <h1 className="mb-3 max-w-[12ch] text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.95] font-bold">
-            Room {roomCode}
+            {t("room.title", { roomCode })}
           </h1>
           <p className="max-w-[58ch] text-[1.06rem] leading-7 text-[var(--muted)]">
-            Share the link, let everyone vote privately, then reveal the round together.
+            {t("room.subtitle")}
           </p>
         </div>
 
         <div className="grid gap-4">
           {joinedName ? (
             <div className="grid gap-2">
-              <span className="text-sm text-[var(--muted)]">Your name</span>
+              <span className="text-sm text-[var(--muted)]">{t("room.yourName")}</span>
               <div className="rounded-[18px] border border-[var(--border-strong)] bg-[var(--surface-input)] px-4 py-[0.95rem]">
                 {joinedName}
               </div>
             </div>
           ) : (
             <div className="grid gap-2">
-              <span className="text-sm text-[var(--muted)]">Choose your name before joining</span>
+              <span className="text-sm text-[var(--muted)]">{t("room.chooseName")}</span>
               <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
                 <input
                   className={inputClass}
@@ -228,7 +211,7 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
                       handleJoinRoom();
                     }
                   }}
-                  placeholder="Your display name"
+                  placeholder={t("room.displayNamePlaceholder")}
                 />
                 <button
                   type="button"
@@ -236,7 +219,7 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
                   onClick={handleJoinRoom}
                   disabled={!draftName.trim()}
                 >
-                  Join room
+                  {t("room.joinRoom")}
                 </button>
               </div>
             </div>
@@ -249,7 +232,7 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
               className={copyLinkButtonClass}
               onClick={() => void handleCopyLink()}
             >
-              <span>{copied ? "Copied" : "Copy link"}</span>
+              <span>{copied ? t("room.copied") : t("room.copyLink")}</span>
             </button>
           </div>
 
@@ -263,9 +246,9 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
             >
               {joinedName
                 ? connected
-                  ? "Connected"
-                  : "Connecting..."
-                : "Choose a name to join"}
+                  ? t("room.connected")
+                  : t("room.connecting")
+                : t("room.chooseNameToJoin")}
             </span>
             {error ? <span className="text-sm text-[var(--danger)]">{error}</span> : null}
           </div>
@@ -276,12 +259,12 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
         <section className={`${panelClass} max-w-[720px]`}>
           <div className="mb-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
             <div>
-              <p className={eyebrowClass}>Join room</p>
-              <h2 className="text-2xl font-semibold">Pick a name, then enter the session</h2>
+              <p className={eyebrowClass}>{t("room.joinSectionEyebrow")}</p>
+              <h2 className="text-2xl font-semibold">{t("room.joinSectionTitle")}</h2>
             </div>
           </div>
           <p className="max-w-[58ch] text-[1.06rem] leading-7 text-[var(--muted)]">
-            Enter your name to join the room.
+            {t("room.joinSectionDescription")}
           </p>
         </section>
       ) : (
@@ -289,11 +272,11 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
           <article className={`${panelClass} grid h-full grid-rows-[auto_minmax(0,1fr)]`}>
             <div className="mb-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
               <div>
-                <p className={eyebrowClass}>Current story</p>
-                <h2 className="text-2xl font-semibold">Round focus</h2>
+                <p className={eyebrowClass}>{t("room.currentStory")}</p>
+                <h2 className="text-2xl font-semibold">{t("room.roundFocus")}</h2>
               </div>
               <button type="button" className={secondaryButtonClass} onClick={() => void changeStory(draftStory)}>
-                Update story
+                {t("room.updateStory")}
               </button>
             </div>
 
@@ -301,17 +284,17 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
               className={`${inputClass} h-full min-h-[150px] resize-none`}
               value={draftStory}
               onChange={(event) => setDraftStory(event.target.value)}
-              placeholder="Describe the story or task being estimated..."
+              placeholder={t("room.storyPlaceholder")}
             />
           </article>
 
           <article className={panelClass}>
             <div className="mb-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
               <div>
-                <p className={eyebrowClass}>Participants</p>
-                <h2 className="text-2xl font-semibold">{members.length} in room</h2>
+                <p className={eyebrowClass}>{t("room.participants")}</p>
+                <h2 className="text-2xl font-semibold">{t("room.inRoom", { count: members.length })}</h2>
               </div>
-              <p className="text-[var(--muted)]">{voteCount} vote(s)</p>
+              <p className="text-[var(--muted)]">{t("room.voteCount", { count: voteCount })}</p>
             </div>
 
             <div className="grid gap-3">
@@ -327,11 +310,11 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
                     <div className="flex items-center">
                       <strong>
                         {member.name}
-                        {isMe ? " (you)" : ""}
+                        {isMe ? t("room.youSuffix") : ""}
                       </strong>
                     </div>
                     <div className={`${statusBadgeClass} bg-[var(--accent-soft)] text-[var(--accent-strong)]`}>
-                      {vote ? (revealed ? formatVoteValue(vote) : "Voted") : "Waiting"}
+                      {vote ? (revealed ? formatVoteValue(vote) : t("room.voted")) : t("room.waiting")}
                     </div>
                   </div>
                 );
@@ -342,13 +325,13 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
           <article ref={votePanelRef} className={panelClass}>
             <div className="mb-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
               <div>
-                <p className={eyebrowClass}>Vote cards</p>
-                <h2 className="text-2xl font-semibold">Choose an estimate</h2>
+                <p className={eyebrowClass}>{t("room.voteCards")}</p>
+                <h2 className="text-2xl font-semibold">{t("room.chooseEstimate")}</h2>
               </div>
             </div>
 
             <label className="mb-3 grid gap-2">
-              <span className="text-sm text-[var(--muted)]">Voting scale</span>
+              <span className="text-sm text-[var(--muted)]">{t("room.votingScale")}</span>
               <select
                 className={`${inputClass} mb-2 appearance-none shadow-none`}
                 value={voteScale}
@@ -356,7 +339,7 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
               >
                 {Object.entries(VOTE_SCALES).map(([scale, config]) => (
                   <option key={scale} value={scale}>
-                    {config.label}
+                    {t(config.labelKey)}
                   </option>
                 ))}
               </select>
@@ -377,10 +360,10 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <button type="button" className={primaryButtonClass} onClick={() => void reveal()}>
-                Reveal cards
+                {t("room.revealCards")}
               </button>
               <button type="button" className={secondaryButtonClass} onClick={() => void resetRound()}>
-                Reset round
+                {t("room.resetRound")}
               </button>
             </div>
           </article>
@@ -391,14 +374,14 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
           >
             <div className="mb-4 grid shrink-0 gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
               <div>
-                <p className={eyebrowClass}>Session events</p>
-                <h2 className="text-2xl font-semibold">Realtime activity</h2>
+                <p className={eyebrowClass}>{t("room.sessionEvents")}</p>
+                <h2 className="text-2xl font-semibold">{t("room.realtimeActivity")}</h2>
               </div>
             </div>
 
             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
               {events.length === 0 ? (
-                <p className="text-sm text-[var(--muted)]">Events will appear here once the room becomes active.</p>
+                <p className="text-sm text-[var(--muted)]">{t("room.eventsEmpty")}</p>
               ) : (
                 events.map((event, index) => (
                   <div
@@ -406,9 +389,15 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
                     className={`${cardSurfaceClass} grid grid-cols-[1fr_auto] gap-3 px-4 py-4`}
                   >
                     <strong>
-                      [{getEventActor(event)}] {EVENT_LABELS[event.type]}
+                      [{getEventActor(event) ?? t("event.someone")}] {t(`event.${event.type}` as TranslationKey)}
                     </strong>
-                    <span className="text-sm text-[var(--muted)]">{formatTime(event.sentAt)}</span>
+                    <span className="text-sm text-[var(--muted)]">
+                      {new Intl.DateTimeFormat(locale, {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit",
+                      }).format(new Date(event.sentAt))}
+                    </span>
                   </div>
                 ))
               )}

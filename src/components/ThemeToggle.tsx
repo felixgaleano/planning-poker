@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { useI18n } from "@/components/I18nProvider";
+import { SUPPORTED_LOCALES, type SupportedLocale } from "@/lib/i18n";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
 type Theme = "light" | "dark";
@@ -46,6 +48,7 @@ export function ThemeToggle() {
 
     return getCurrentTheme();
   });
+  const { locale, setLocale, t } = useI18n();
 
   useEffect(() => {
     const storedTheme = readStoredTheme();
@@ -100,13 +103,17 @@ export function ThemeToggle() {
     storeTheme(nextTheme);
   }
 
+  function handleLocaleChange(nextLocale: SupportedLocale) {
+    setLocale(nextLocale);
+  }
+
   return (
     <>
       <button
         type="button"
         className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface-panel)] text-[var(--foreground)] shadow-[var(--shadow-soft)] backdrop-blur-xl transition hover:-translate-y-px hover:border-[var(--accent-focus)]"
         onClick={() => setIsOpen(true)}
-        aria-label="Open settings"
+        aria-label={t("settings.open")}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
       >
@@ -136,10 +143,10 @@ export function ThemeToggle() {
             <div className="mb-6 flex items-start justify-between gap-4">
               <div>
                 <p className="mb-2 text-[0.75rem] font-bold uppercase tracking-[0.12em] text-[var(--accent-strong)]">
-                  Preferences
+                  {t("settings.preferences")}
                 </p>
                 <h2 id="settings-title" className="text-2xl font-semibold">
-                  Settings
+                  {t("settings.title")}
                 </h2>
                 {/* <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
                   Theme lives here now, and there&apos;s room to add more controls later.
@@ -150,7 +157,7 @@ export function ThemeToggle() {
                 type="button"
                 className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--muted-strong)] transition hover:border-[var(--accent-focus)] hover:text-[var(--foreground)]"
                 onClick={() => setIsOpen(false)}
-                aria-label="Close settings"
+                aria-label={t("settings.close")}
               >
                 <span className="text-lg leading-none">×</span>
               </button>
@@ -159,21 +166,48 @@ export function ThemeToggle() {
             <div className="grid gap-3 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface-elevated)] p-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <h3 className="font-semibold">Dark mode</h3>
-                  <p className="text-sm text-[var(--muted)]">Switch between light and dark themes.</p>
+                  <h3 className="font-semibold">{t("settings.darkMode")}</h3>
+                  <p className="text-sm text-[var(--muted)]">{t("settings.darkModeDescription")}</p>
                 </div>
 
                 <button
                   type="button"
                   className="inline-flex items-center rounded-full bg-[var(--accent-soft)] p-1 transition hover:bg-[var(--accent-soft-hover)]"
                   onClick={handleToggle}
-                  aria-label="Toggle theme"
+                  aria-label={t("settings.toggleTheme")}
                 >
-                  <span className="sr-only">Toggle dark mode</span>
+                  <span className="sr-only">{t("settings.toggleTheme")}</span>
                   <span className={`flex h-6 w-11 items-center rounded-full ${theme === "dark" ? "justify-end" : "justify-start"}`}>
                     <span className="h-4 w-4 rounded-full bg-[var(--accent)] shadow-[var(--shadow-soft)]" />
                   </span>
                 </button>
+              </div>
+            </div>
+
+            <div className="mt-3 grid gap-3 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface-elevated)] p-4">
+              <div className="grid gap-2">
+                <div>
+                  <h3 className="font-semibold">{t("settings.language")}</h3>
+                  <p className="text-sm text-[var(--muted)]">{t("settings.languageDescription")}</p>
+                </div>
+
+                <label className="sr-only" htmlFor="settings-language">
+                  {t("settings.language")}
+                </label>
+                <select
+                  id="settings-language"
+                  className="w-full rounded-[16px] border border-[var(--border-strong)] bg-[var(--surface-input)] px-4 py-3 text-[var(--foreground)] outline-none transition focus:border-[var(--accent-focus)] focus:ring-2 focus:ring-[var(--accent-ring)]"
+                  value={locale}
+                  onChange={(event) => handleLocaleChange(event.target.value as SupportedLocale)}
+                >
+                  {SUPPORTED_LOCALES.map((supportedLocale) => (
+                    <option key={supportedLocale} value={supportedLocale}>
+                      {supportedLocale === "pt-BR"
+                        ? t("settings.languagePortugueseBrazil")
+                        : t("settings.languageEnglish")}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </div>
