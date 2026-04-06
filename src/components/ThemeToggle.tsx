@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { SUPPORTED_LOCALES, type SupportedLocale } from "@/lib/i18n";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
 type Theme = "light" | "dark";
@@ -41,6 +42,10 @@ function getCurrentTheme(): Theme {
 
 export function ThemeToggle() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isReportingBug, setIsReportingBug] = useState(false);
+  const [bugTitle, setBugTitle] = useState("");
+  const [bugBody, setBugBody] = useState("");
+  const [bugReportStatus, setBugReportStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof document === "undefined") {
       return "light";
@@ -105,6 +110,41 @@ export function ThemeToggle() {
 
   function handleLocaleChange(nextLocale: SupportedLocale) {
     setLocale(nextLocale);
+  }
+
+  async function handleSubmitBugReport() {
+    const title = bugTitle.trim();
+    const body = bugBody.trim();
+
+    if (!title || !body) {
+      setBugReportStatus("error");
+      return;
+    }
+
+    setBugReportStatus("submitting");
+
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const { error } = await supabase.from("bug_reports").insert({
+        title,
+        body,
+        page_url: typeof window === "undefined" ? null : window.location.href,
+        locale,
+        theme: getCurrentTheme(),
+        user_agent: typeof navigator === "undefined" ? null : navigator.userAgent,
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      setBugTitle("");
+      setBugBody("");
+      setBugReportStatus("success");
+      setIsReportingBug(false);
+    } catch {
+      setBugReportStatus("error");
+    }
   }
 
   return (
@@ -209,6 +249,82 @@ export function ThemeToggle() {
                   ))}
                 </select>
               </div>
+            </div>
+
+            <div className="mt-3 grid gap-3 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface-elevated)] p-4">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h3 className="font-semibold">{t("settings.reportBug")}</h3>
+                  <p className="text-sm text-[var(--muted)]">{t("settings.reportBugDescription")}</p>
+                </div>
+
+                {!isReportingBug ? (
+                  <button
+                    type="button"
+                    className="rounded-[14px] bg-[var(--accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--accent-strong)] transition hover:bg-[var(--accent-soft-hover)]"
+                    onClick={() => {
+                      setIsReportingBug(true);
+                      setBugReportStatus("idle");
+                    }}
+                  >
+                    {t("settings.reportBug")}
+                  </button>
+                ) : null}
+              </div>
+
+              {isReportingBug ? (
+                <div className="grid gap-3">
+                  <label className="grid gap-2">
+                    <span className="text-sm text-[var(--muted)]">{t("settings.reportBugTitle")}</span>
+                    <input
+                      className="w-full rounded-[16px] border border-[var(--border-strong)] bg-[var(--surface-input)] px-4 py-3 text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent-focus)] focus:ring-2 focus:ring-[var(--accent-ring)]"
+                      value={bugTitle}
+                      onChange={(event) => setBugTitle(event.target.value)}
+                      placeholder={t("settings.reportBugTitlePlaceholder")}
+                    />
+                  </label>
+
+                  <label className="grid gap-2">
+                    <span className="text-sm text-[var(--muted)]">{t("settings.reportBugBody")}</span>
+                    <textarea
+                      className="min-h-[132px] w-full rounded-[16px] border border-[var(--border-strong)] bg-[var(--surface-input)] px-4 py-3 text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent-focus)] focus:ring-2 focus:ring-[var(--accent-ring)]"
+                      value={bugBody}
+                      onChange={(event) => setBugBody(event.target.value)}
+                      placeholder={t("settings.reportBugBodyPlaceholder")}
+                    />
+                  </label>
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      className="rounded-[14px] bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white shadow-[var(--shadow-button)] transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                      onClick={() => void handleSubmitBugReport()}
+                      disabled={bugReportStatus === "submitting" || !bugTitle.trim() || !bugBody.trim()}
+                    >
+                      {bugReportStatus === "submitting"
+                        ? t("settings.reportBugSubmitting")
+                        : t("settings.reportBugSubmit")}
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-[14px] bg-[var(--surface-input)] px-4 py-2 text-sm font-semibold text-[var(--muted-strong)] transition hover:border-[var(--accent-focus)]"
+                      onClick={() => {
+                        setIsReportingBug(false);
+                        setBugReportStatus("idle");
+                      }}
+                    >
+                      {t("settings.reportBugCancel")}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {bugReportStatus === "success" ? (
+                <p className="text-sm text-[var(--success-fg)]">{t("settings.reportBugSuccess")}</p>
+              ) : null}
+              {bugReportStatus === "error" ? (
+                <p className="text-sm text-[var(--danger)]">{t("settings.reportBugError")}</p>
+              ) : null}
             </div>
           </div>
         </div>

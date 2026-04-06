@@ -57,6 +57,17 @@ export type TranslationKey =
   | "settings.languageDescription"
   | "settings.languageEnglish"
   | "settings.languagePortugueseBrazil"
+  | "settings.reportBug"
+  | "settings.reportBugDescription"
+  | "settings.reportBugTitle"
+  | "settings.reportBugBody"
+  | "settings.reportBugTitlePlaceholder"
+  | "settings.reportBugBodyPlaceholder"
+  | "settings.reportBugSubmit"
+  | "settings.reportBugCancel"
+  | "settings.reportBugSubmitting"
+  | "settings.reportBugSuccess"
+  | "settings.reportBugError"
   | "voteScale.fibonacci"
   | "voteScale.modified_fibonacci"
   | "voteScale.t_shirt_sizes"
@@ -127,6 +138,17 @@ export const translations: Record<SupportedLocale, Record<TranslationKey, string
     "settings.languageDescription": "Choose which language the interface should use.",
     "settings.languageEnglish": "English",
     "settings.languagePortugueseBrazil": "Portuguese (Brazil)",
+    "settings.reportBug": "Report a bug",
+    "settings.reportBugDescription": "Found something broken? Send a quick report.",
+    "settings.reportBugTitle": "Title",
+    "settings.reportBugBody": "Details",
+    "settings.reportBugTitlePlaceholder": "Short summary of the bug",
+    "settings.reportBugBodyPlaceholder": "What happened, what you expected, and how to reproduce it...",
+    "settings.reportBugSubmit": "Send report",
+    "settings.reportBugCancel": "Cancel",
+    "settings.reportBugSubmitting": "Sending...",
+    "settings.reportBugSuccess": "Thanks! Your bug report was sent.",
+    "settings.reportBugError": "Could not send the bug report. Please try again.",
     "voteScale.fibonacci": "Fibonacci",
     "voteScale.modified_fibonacci": "Modified Fibonacci",
     "voteScale.t_shirt_sizes": "T-Shirt Sizes",
@@ -196,6 +218,17 @@ export const translations: Record<SupportedLocale, Record<TranslationKey, string
     "settings.languageDescription": "Escolha qual idioma a interface deve usar.",
     "settings.languageEnglish": "Inglês",
     "settings.languagePortugueseBrazil": "Português (Brasil)",
+    "settings.reportBug": "Reportar bug",
+    "settings.reportBugDescription": "Encontrou algo quebrado? Envie um relato rápido.",
+    "settings.reportBugTitle": "Título",
+    "settings.reportBugBody": "Detalhes",
+    "settings.reportBugTitlePlaceholder": "Resumo curto do problema",
+    "settings.reportBugBodyPlaceholder": "O que aconteceu, o que você esperava e como reproduzir...",
+    "settings.reportBugSubmit": "Enviar relato",
+    "settings.reportBugCancel": "Cancelar",
+    "settings.reportBugSubmitting": "Enviando...",
+    "settings.reportBugSuccess": "Obrigado! Seu relato foi enviado.",
+    "settings.reportBugError": "Não foi possível enviar o relato. Tente novamente.",
     "voteScale.fibonacci": "Fibonacci",
     "voteScale.modified_fibonacci": "Fibonacci modificado",
     "voteScale.t_shirt_sizes": "Tamanhos de camiseta",
