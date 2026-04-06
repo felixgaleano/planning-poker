@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { usePlanningPokerRoom } from "@/hooks/usePlanningPokerRoom";
 import type { PlanningPokerEvent, VoteScale, VoteValue } from "@/types/planning-poker";
@@ -73,12 +73,25 @@ function formatVoteValue(vote: VoteValue) {
   return vote;
 }
 
+const panelClass =
+  "rounded-[28px] border border-stone-900/8 bg-[rgba(255,252,247,0.88)] p-6 shadow-[0_20px_60px_rgba(81,56,21,0.12)] backdrop-blur-xl";
+const eyebrowClass =
+  "mb-2 text-[0.75rem] font-bold uppercase tracking-[0.12em] text-orange-800";
+const inputClass =
+  "w-full rounded-[18px] border border-stone-900/12 bg-white/72 px-4 py-[0.95rem] text-stone-900 outline-none transition focus:border-orange-500/60 focus:ring-2 focus:ring-orange-500/20";
+const primaryButtonClass =
+  "rounded-[18px] bg-orange-600 px-5 py-3 text-white shadow-[0_12px_30px_rgba(204,90,44,0.22)] transition hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-60 disabled:transform-none";
+const secondaryButtonClass =
+  "rounded-[18px] bg-orange-600/14 px-5 py-3 text-orange-800 transition hover:-translate-y-px";
+
 export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
   const [draftName, setDraftName] = useState("");
   const [joinedName, setJoinedName] = useState("");
   const [draftStory, setDraftStory] = useState("");
   const [copied, setCopied] = useState(false);
   const [roomUrl, setRoomUrl] = useState(() => `/${roomCode}`);
+  const [votePanelHeight, setVotePanelHeight] = useState<number | null>(null);
+  const votePanelRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const storedName = window.localStorage.getItem("planning-poker:name");
@@ -115,6 +128,42 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
   const voteCount = Object.keys(votes).length;
   const cardValues = VOTE_SCALES[voteScale].values;
 
+  useLayoutEffect(() => {
+    if (!joinedName || !votePanelRef.current) {
+      return;
+    }
+
+    let frameId = 0;
+
+    const updateHeight = () => {
+      if (!votePanelRef.current) {
+        return;
+      }
+
+      setVotePanelHeight(votePanelRef.current.getBoundingClientRect().height);
+    };
+
+    const scheduleUpdate = () => {
+      window.cancelAnimationFrame(frameId);
+      frameId = window.requestAnimationFrame(updateHeight);
+    };
+
+    scheduleUpdate();
+
+    const observer = new ResizeObserver(() => {
+      scheduleUpdate();
+    });
+
+    observer.observe(votePanelRef.current);
+    window.addEventListener("resize", scheduleUpdate);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", scheduleUpdate);
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [joinedName, voteScale, cardValues.length]);
+
   async function handleCopyLink() {
     const shareUrl = window.location.href;
     await navigator.clipboard.writeText(shareUrl);
@@ -133,30 +182,35 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
   }
 
   return (
-    <main className="room-shell">
-      <section className="hero-panel">
+    <main className="mx-auto w-[min(1180px,calc(100%-2rem))] px-0 py-8 pb-16">
+      <section className={`${panelClass} mb-6 grid gap-6 md:grid-cols-[1.2fr_1fr]`}>
         <div>
-          <Link href="/" className="back-link">
+          <Link href="/" className="mb-4 inline-flex text-stone-500 transition hover:text-stone-700">
             Home
           </Link>
-          <p className="eyebrow">Realtime planning poker</p>
-          <h1>Room {roomCode}</h1>
-          <p className="hero-copy">
+          <p className={eyebrowClass}>Realtime planning poker</p>
+          <h1 className="mb-3 max-w-[12ch] text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.95] font-bold">
+            Room {roomCode}
+          </h1>
+          <p className="max-w-[58ch] text-[1.06rem] leading-7 text-stone-500">
             Share the link, let everyone vote privately, then reveal the round together.
           </p>
         </div>
 
-        <div className="hero-actions">
+        <div className="grid gap-4">
           {joinedName ? (
-            <div className="field">
-              <span>Your name</span>
-              <div className="locked-value">{joinedName}</div>
+            <div className="grid gap-2">
+              <span className="text-sm text-stone-500">Your name</span>
+              <div className="rounded-[18px] border border-stone-900/12 bg-white/72 px-4 py-[0.95rem]">
+                {joinedName}
+              </div>
             </div>
           ) : (
-            <div className="field">
-              <span>Choose your name before joining</span>
-              <div className="join-inline">
+            <div className="grid gap-2">
+              <span className="text-sm text-stone-500">Choose your name before joining</span>
+              <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
                 <input
+                  className={inputClass}
                   value={draftName}
                   onChange={(event) => setDraftName(event.target.value)}
                   onKeyDown={(event) => {
@@ -168,7 +222,7 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
                 />
                 <button
                   type="button"
-                  className="primary-button"
+                  className={primaryButtonClass}
                   onClick={handleJoinRoom}
                   disabled={!draftName.trim()}
                 >
@@ -178,86 +232,98 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
             </div>
           )}
 
-          <div className="link-box">
-            <code>{roomUrl}</code>
-            <button type="button" className="copy-link-button" onClick={() => void handleCopyLink()}>
-              {/* <span className="copy-link-icon" aria-hidden="true">
-                {copied ? "OK" : "->"}
+          <div className="grid items-center gap-4 rounded-[20px] border border-stone-900/8 bg-white/70 p-3 sm:grid-cols-[1fr_auto]">
+            <code className="overflow-x-auto whitespace-nowrap text-sm text-stone-700">{roomUrl}</code>
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 rounded-full border border-orange-900/10 bg-[linear-gradient(135deg,#fffaf2_0%,#f3cfbb_100%)] px-4 py-2 text-orange-800 shadow-[0_10px_24px_rgba(159,62,23,0.12)] transition hover:-translate-y-px hover:shadow-[0_14px_28px_rgba(159,62,23,0.16)]"
+              onClick={() => void handleCopyLink()}
+            >
+              {/* <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-orange-600/12 text-sm font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]">
+                ▱
               </span> */}
               <span>{copied ? "Copied" : "Copy link"}</span>
             </button>
           </div>
 
-          <div className="status-row">
-            <span className={connected ? "status-pill online" : "status-pill offline"}>
+          <div className="grid gap-2">
+            <span
+              className={
+                connected
+                  ? "inline-flex w-fit items-center rounded-full bg-emerald-700/12 px-3 py-2 text-sm text-emerald-700"
+                  : "inline-flex w-fit items-center rounded-full bg-orange-700/12 px-3 py-2 text-sm text-amber-800"
+              }
+            >
               {joinedName
                 ? connected
                   ? "Connected"
                   : "Connecting..."
                 : "Choose a name to join"}
             </span>
-            {error ? <span className="error-text">{error}</span> : null}
+            {error ? <span className="text-sm text-red-700">{error}</span> : null}
           </div>
         </div>
       </section>
 
       {!joinedName ? (
-        <section className="panel prejoin-panel">
-          <div className="panel-heading">
+        <section className={`${panelClass} max-w-[720px]`}>
+          <div className="mb-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
             <div>
-              <p className="eyebrow">Join room</p>
-              <h2>Pick a name, then enter the session</h2>
+              <p className={eyebrowClass}>Join room</p>
+              <h2 className="text-2xl font-semibold">Pick a name, then enter the session</h2>
             </div>
           </div>
-          <p className="hero-copy">
-            Your name is locked once you join so presence stays stable and the room only emits one
-            join event for you.
+          <p className="max-w-[58ch] text-[1.06rem] leading-7 text-stone-500">
+            Enter your name to join the room.
           </p>
         </section>
       ) : (
-        <section className="grid-layout">
-        <article className="panel story-panel">
-          <div className="panel-heading">
+        <section className="grid items-stretch gap-4 md:grid-cols-2">
+        <article className={`${panelClass} grid h-full grid-rows-[auto_minmax(0,1fr)]`}>
+          <div className="mb-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
             <div>
-              <p className="eyebrow">Current story</p>
-              <h2>Round focus</h2>
+              <p className={eyebrowClass}>Current story</p>
+              <h2 className="text-2xl font-semibold">Round focus</h2>
             </div>
-            <button type="button" className="secondary-button" onClick={() => void changeStory(draftStory)}>
+            <button type="button" className={secondaryButtonClass} onClick={() => void changeStory(draftStory)}>
               Update story
             </button>
           </div>
 
           <textarea
+            className={`${inputClass} h-full min-h-[150px] resize-none`}
             value={draftStory}
             onChange={(event) => setDraftStory(event.target.value)}
             placeholder="Describe the story or task being estimated..."
           />
         </article>
 
-        <article className="panel members-panel">
-          <div className="panel-heading">
+        <article className={panelClass}>
+          <div className="mb-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
             <div>
-              <p className="eyebrow">Participants</p>
-              <h2>{members.length} in room</h2>
+              <p className={eyebrowClass}>Participants</p>
+              <h2 className="text-2xl font-semibold">{members.length} in room</h2>
             </div>
-            <p className="metric">{voteCount} vote(s)</p>
+            <p className="text-stone-500">{voteCount} vote(s)</p>
           </div>
 
-          <div className="member-list">
+          <div className="grid gap-3">
             {members.map((member) => {
               const vote = votes[member.id];
               const isMe = member.id === me.id;
 
               return (
-                <div key={member.id} className="member-card">
-                  <div>
+                <div
+                  key={member.id}
+                  className="grid grid-cols-[1fr_auto] items-center gap-3 rounded-[18px] border border-stone-900/6 bg-white/68 px-4 py-4"
+                >
+                  <div className="flex items-center">
                     <strong>
                       {member.name}
                       {isMe ? " (you)" : ""}
                     </strong>
-                    {/* <p>Joined {formatTime(member.onlineAt)}</p> */}
                   </div>
-                  <div className="vote-badge">
+                  <div className="inline-flex min-w-[84px] items-center justify-center rounded-full bg-orange-600/14 px-3 py-2 text-orange-800">
                     {vote ? (revealed ? formatVoteValue(vote) : "Voted") : "Waiting"}
                   </div>
                 </div>
@@ -266,18 +332,18 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
           </div>
         </article>
 
-        <article className="panel voting-panel">
-          <div className="panel-heading">
+        <article ref={votePanelRef} className={panelClass}>
+          <div className="mb-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
             <div>
-              <p className="eyebrow">Vote cards</p>
-              <h2>Choose an estimate</h2>
+              <p className={eyebrowClass}>Vote cards</p>
+              <h2 className="text-2xl font-semibold">Choose an estimate</h2>
             </div>
           </div>
 
-          <label className="field">
-            <span>Voting scale</span>
+          <label className="mb-3 grid gap-2">
+            <span className="text-sm text-stone-500">Voting scale</span>
             <select
-              className="scale-select"
+              className={`${inputClass} mb-2 appearance-none bg-white/72 shadow-none`}
               value={voteScale}
               onChange={(event) => void changeVoteScale(event.target.value as VoteScale)}
             >
@@ -289,12 +355,16 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
             </select>
           </label>
 
-          <div className="card-grid">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(72px,1fr))] gap-3">
             {cardValues.map((value) => (
               <button
                 key={value}
                 type="button"
-                className={votes[me.id] === value ? "vote-card active" : "vote-card"}
+                className={
+                  votes[me.id] === value
+                    ? "min-h-[88px] rounded-[18px] border border-transparent bg-orange-600 text-xl text-white shadow-[0_12px_24px_rgba(204,90,44,0.24)] transition hover:-translate-y-px"
+                    : "min-h-[88px] rounded-[18px] border border-stone-900/8 bg-white/82 text-xl transition hover:-translate-y-px"
+                }
                 onClick={() => void submitVote(value)}
               >
                 {formatVoteValue(value)}
@@ -302,34 +372,40 @@ export function PlanningPokerRoom({ roomCode }: PlanningPokerRoomProps) {
             ))}
           </div>
 
-          <div className="action-row">
-            <button type="button" className="primary-button" onClick={() => void reveal()}>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <button type="button" className={primaryButtonClass} onClick={() => void reveal()}>
               Reveal cards
             </button>
-            <button type="button" className="secondary-button" onClick={() => void resetRound()}>
+            <button type="button" className={secondaryButtonClass} onClick={() => void resetRound()}>
               Reset round
             </button>
           </div>
         </article>
 
-        <article className="panel events-panel">
-          <div className="panel-heading">
+        <article
+          className={`${panelClass} flex min-h-0 self-stretch flex-col overflow-hidden`}
+          style={votePanelHeight ? { height: `${votePanelHeight}px` } : undefined}
+        >
+          <div className="mb-4 grid shrink-0 gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
             <div>
-              <p className="eyebrow">Session events</p>
-              <h2>Realtime activity</h2>
+              <p className={eyebrowClass}>Session events</p>
+              <h2 className="text-2xl font-semibold">Realtime activity</h2>
             </div>
           </div>
 
-          <div className="event-list">
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
             {events.length === 0 ? (
-              <p className="empty-state">Events will appear here once the room becomes active.</p>
+              <p className="text-sm text-stone-500">Events will appear here once the room becomes active.</p>
             ) : (
               events.map((event, index) => (
-                <div key={`${event.type}-${event.sentAt}-${index}`} className="event-item">
+                <div
+                  key={`${event.type}-${event.sentAt}-${index}`}
+                  className="grid grid-cols-[1fr_auto] gap-3 rounded-[18px] border border-stone-900/6 bg-white/68 px-4 py-4"
+                >
                   <strong>
                     [{getEventActor(event)}] {EVENT_LABELS[event.type]}
                   </strong>
-                  <span>{formatTime(event.sentAt)}</span>
+                  <span className="text-sm text-stone-500">{formatTime(event.sentAt)}</span>
                 </div>
               ))
             )}
